@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No network access at all: your export never leaves this computer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; connect-src 'self'">
+<title>Instagram Wrapped</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============================== LANDING ============================== -->
+<main id="landing">
+  <header class="hero">
+    <p class="kicker">Your year on Instagram</p>
+    <h1>Instagram <em>Wrapped</em></h1>
+    <p class="lead">Drop in your Instagram data export and get your personal year in review: top accounts, best friends, your power hour and more.</p>
+  </header>
+
+  <section id="drop" class="drop">
+    <div class="drop-icon" aria-hidden="true">⬇</div>
+    <p><b>Drop your export ZIP(s) or unzipped folder here</b></p>
+    <p class="muted">Multi-part exports are fine: select all the ZIP files at once.</p>
+    <div class="btns">
+      <button id="pick-zip" class="btn primary">Choose ZIP file(s)</button>
+      <button id="pick-folder" class="btn">Choose unzipped folder</button>
+    </div>
+    <input id="input-zip" type="file" accept=".zip,.json" multiple hidden>
+    <input id="input-folder" type="file" webkitdirectory multiple hidden>
+    <p id="status" class="status" hidden></p>
+    <p class="privacy">🔒 100% local. Everything runs in this browser tab. Nothing is uploaded anywhere.</p>
+  </section>
+
+  <section class="howto">
+    <h2>How to get your Instagram data</h2>
+    <ol>
+      <li>Open Instagram (app or <b>instagram.com</b>) → your <b>Profile</b> → <b>☰ menu</b> → <b>Accounts Center</b>.</li>
+      <li>Go to <b>Your information and permissions</b> → <b>Export your information</b> (older versions: <i>Download your information</i>).</li>
+      <li>Tap <b>Create export</b> → pick your <b>Instagram</b> account → <b>Export to device</b>.</li>
+      <li>Set the options:
+        <ul>
+          <li><b>Customize information:</b> <i>All available information</i> (or at least: Messages, Likes, Comments, Followers and following, Saved, Content, Searches).</li>
+          <li><b>Date range:</b> <i>All time</i></li>
+          <li><b>Format:</b> <b class="hl">JSON</b>. This matters: the HTML format can't be analysed.</li>
+          <li><b>Media quality:</b> <i>Low</i> (keeps the download smaller; photos aren't used anyway)</li>
+        </ul>
+      </li>
+      <li>Tap <b>Start export</b> and enter your password. Instagram emails you when it's ready. That usually takes minutes to a few hours, sometimes up to 2 days.</li>
+      <li>Come back to <b>Export your information</b> and tap <b>Download</b> (the link expires after a few days). You may get several ZIP files.</li>
+      <li>Drop the ZIP file(s) above. No need to unzip.</li>
+    </ol>
+    <p class="muted">Direct link on desktop: accountscenter.instagram.com → Your information and permissions → Export your information.</p>
+  </section>
+</main>
+
+<!-- ============================== APP ============================== -->
+<div id="app" hidden>
+  <nav class="topbar">
+    <div class="brand">Instagram <em>Wrapped</em></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-tab="wrapped">Wrapped</button>
+      <button class="tab" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="check">Data check</button>
+    </div>
+    <label class="year">Year <select id="year"></select></label>
+    <button id="reset" class="btn small">Load other export</button>
+  </nav>
+
+  <section id="panel-wrapped" class="panel">
+    <div id="stage" class="stage"></div>
+    <div class="slide-nav">
+      <button id="slide-prev" class="btn">← Back</button>
+      <button id="slide-download" class="btn" hidden>⬇ Download image</button>
+      <button id="slide-next" class="btn primary">Next →</button>
+    </div>
+  </section>
+
+  <section id="panel-dashboard" class="panel" hidden>
+    <div class="dash-actions"><button id="download-card" class="btn small">⬇ Download summary card</button></div>
+    <div id="kpis" class="kpis"></div>
+    <div class="grid">
+      <article class="card wide">
+        <header><h3>Activity by month</h3>
+          <div class="controls"><select id="monthly-metric" aria-label="Metric"></select><button class="btn small" data-toggle-table="table-monthly">Show table</button></div>
+        </header>
+        <div id="chart-monthly" class="chart-box"></div>
+        <div id="table-monthly" class="table-box" hidden></div>
+      </article>
+
+      <article id="card-reels" class="card wide">
+        <header><h3>Time on reels <small>(estimate)</small></h3>
+          <div class="controls">
+            <label class="inline">Avg. reel <input id="reel-seconds" type="number" min="5" max="180" step="1"> s</label>
+            <label class="inline">You like 1 in <input id="reel-ratio" type="number" min="1" max="200" step="1"> reels</label>
+            <button id="reel-calibrate" class="btn small" hidden></button>
+          </div>
+        </header>
+        <div class="reel-tiles">
+          <div class="kpi"><span>At least (reels we know you saw)</span><b id="reel-known"></b><small id="reel-known-sub"></small></div>
+          <div class="kpi accent"><span>Estimated total</span><b id="reel-est"></b><small id="reel-est-sub"></small></div>
+        </div>
+        <div class="reel-body">
+          <div id="reel-breakdown"></div>
+          <div><p class="note">Estimated hours per month</p><div id="chart-reels" class="chart-box"></div></div>
+        </div>
+        <p class="note fine-print">The export has no watch-time data, so this is an estimate. Every reel you liked, saved, commented on, sent or received in a DM counts as watched (that's the "at least" figure). Most reels you watch you don't like, so the estimate multiplies your liked reels by the "1 in N" ratio, then adds the reels friends sent you. Both assumptions can be changed above.</p>
+      </article>
+
+      <article class="card wide">
+        <header><h3>When you're on Instagram</h3>
+          <div class="controls"><button class="btn small" data-toggle-table="table-heat">Show table</button></div>
+        </header>
+        <p id="heat-note" class="note"></p>
+        <div id="chart-heat" class="chart-box"></div>
+        <div class="legend-ramp"><span>fewer</span><i></i><span>more actions</span></div>
+        <div id="table-heat" class="table-box" hidden></div>
+      </article>
+
+      <article class="card">
+        <header><h3>Top accounts</h3>
+          <div class="controls"><select id="accounts-source" aria-label="Ranking"></select></div>
+        </header>
+        <div id="chart-accounts"></div>
+      </article>
+
+      <article class="card">
+        <header><h3>Top chats</h3></header>
+        <div id="chart-chats"></div>
+      </article>
+
+      <article id="card-followers" class="card wide">
+        <header><h3>Followers over time <small>(all time)</small></h3>
+          <div class="controls"><button class="btn small" data-toggle-table="table-followers">Show table</button></div>
+        </header>
+        <div id="chart-followers" class="chart-box"></div>
+        <div id="table-followers" class="table-box" hidden></div>
+      </article>
+
+      <article class="card">
+        <header><h3>What you searched</h3></header>
+        <div id="chart-searches"></div>
+      </article>
+
+      <article class="card">
+        <header><h3>Topics Instagram picked for you</h3></header>
+        <div id="topics" class="chips light"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="panel-check" class="panel narrow" hidden>
+    <h2>What was found in your export</h2>
+    <p id="check-meta" class="note"></p>
+    <div id="check-table"></div>
+    <h3>Notes</h3>
+    <ul id="check-warn" class="warn"></ul>
+    <details>
+      <summary><span id="check-unknown-count">0</span> other JSON files (not used for the analysis)</summary>
+      <ul id="check-unknown" class="unknown"></ul>
+    </details>
+  </section>
+</div>
+
+<script src="js/zip.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/share.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
