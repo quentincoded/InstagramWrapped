@@ -146,6 +146,69 @@
     }
   }
 
+  /** GitHub-style daily grid, one row of weeks per year.
+   * rows: [{day:'YYYY-MM-DD', count, passive, seen}] */
+  const CAL_LEVELS = ['#1757ac', '#2370cd', '#519ced', '#9dc8f7'];
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function calendar(container, rows) {
+    container.innerHTML = '';
+    if (!rows.length) { container.innerHTML = '<p class="empty">No data for this period.</p>'; return; }
+    const counts = rows.filter((r) => r.count > 0).map((r) => r.count).sort((a, b) => a - b);
+    const q = (p) => counts.length ? counts[Math.min(counts.length - 1, Math.floor(p * counts.length))] : 0;
+    const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75);
+    const level = (c) => (c <= t1 ? 0 : c <= t2 ? 1 : c <= t3 ? 2 : 3);
+
+    const byYear = new Map();
+    for (const r of rows) {
+      const y = Number(r.day.slice(0, 4));
+      if (!byYear.has(y)) byYear.set(y, new Map());
+      byYear.get(y).set(r.day, r);
+    }
+    const years = [...byYear.keys()].sort((a, b) => b - a);
+    const W = container.clientWidth || 800;
+    const left = 30, top = 16;
+    years.forEach((y) => {
+      const map = byYear.get(y);
+      const jan1 = new Date(y, 0, 1, 12);
+      const start = new Date(jan1); start.setDate(1 - ((jan1.getDay() + 6) % 7)); // Monday on/before Jan 1
+      const dec31 = new Date(y, 11, 31, 12);
+      const cols = Math.ceil(((dec31 - start) / 864e5 + 1) / 7);
+      const cs = Math.max(8, Math.min(16, (W - left - 4) / cols));
+      const H = top + cs * 7 + 4;
+      if (years.length > 1) {
+        const h = document.createElement('div');
+        h.className = 'cal-year';
+        h.textContent = y;
+        container.appendChild(h);
+      }
+      const svg = el('svg', { viewBox: `0 0 ${left + cols * cs + 4} ${H}`, width: left + cols * cs + 4, height: H, class: 'chart cal' }, container);
+      ['Mon', '', 'Wed', '', 'Fri', '', ''].forEach((l, i) => {
+        if (l) el('text', { x: left - 6, y: top + i * cs + cs * 0.75, 'text-anchor': 'end', class: 'axis' }, svg).textContent = l;
+      });
+      for (let m = 0; m < 12; m++) {
+        const d = new Date(y, m, 1, 12);
+        const col = Math.floor((d - start) / 864e5 / 7);
+        el('text', { x: left + col * cs, y: top - 5, class: 'axis' }, svg).textContent = MON[m];
+      }
+      for (let d = new Date(start), i = 0; d <= dec31; d.setDate(d.getDate() + 1), i++) {
+        if (d.getFullYear() !== y) continue;
+        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const r = map.get(key);
+        const x = left + Math.floor(i / 7) * cs, yy = top + (i % 7) * cs;
+        const attrs = { x: x + 1, y: yy + 1, width: cs - 2, height: cs - 2, rx: 2 };
+        let cls = 'cell', fill, label;
+        if (!r) { cls += ' cal-out'; fill = 'none'; label = 'Outside the period covered by your export'; }
+        else if (r.count > 0) { fill = CAL_LEVELS[level(r.count)]; label = `${fmt(r.count)} actions` + (r.passive ? ` · ${fmt(r.passive)} views/logins` : ''); }
+        else if (r.seen) { fill = 'var(--cal-passive)'; label = `No likes/messages, but ${fmt(r.passive)} views/logins`; }
+        else { cls += ' cal-off'; fill = 'var(--cell-empty)'; label = 'No recorded activity'; }
+        const c = el('rect', Object.assign(attrs, { fill, class: cls }), svg);
+        const nice = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        c.addEventListener('mousemove', (e) => showTip(e, `<b>${esc(nice)}</b><br>${esc(label)}`));
+        c.addEventListener('mouseleave', hideTip);
+      }
+    });
+  }
+
   /** Horizontal ranked bars (HTML). rows: [{name, count, sub?}] */
   function ranked(container, rows, opts) {
     opts = opts || {};
@@ -171,5 +234,5 @@
       '</tbody></table>';
   }
 
-  global.Charts = { bars, line, heatmap, ranked, table, hideTip, esc, fmt };
+  global.Charts = { bars, line, heatmap, calendar, ranked, table, hideTip, esc, fmt };
 })(window);

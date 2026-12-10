@@ -228,6 +228,20 @@
         </div>` });
     }
 
+    if (s.calendar.length > 7) {
+      const off = s.inactiveDays, lb = s.longestBreak, total = s.calendar.length;
+      const pad = (new Date(s.calendar[0].day + 'T12:00:00').getDay() + 6) % 7;
+      const mini = `<div class="mini-cal">${'<i class="pad"></i>'.repeat(pad)}${s.calendar.map((d) => `<i class="${d.seen ? (d.count ? 'on' : 'pass') : 'off'}"></i>`).join('')}</div>`;
+      out.push({ bg: 'g7', html: off.length ? `
+        <p class="kicker">Days off Instagram</p>${big(off.length)}<p class="sub">day${off.length === 1 ? '' : 's'} without a trace</p>
+        <p class="line">You showed up on <b>${fmt(total - off.length)}</b> of ${fmt(total)} days.</p>
+        ${lb && lb.length > 1 ? `<p class="line">Longest break: <b>${fmt(lb.length)} days</b>, ${esc(new Date(lb.start + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} – ${esc(new Date(lb.end + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}.</p>` : ''}
+        ${mini}<p class="fine">Each square is a day. Dark = no likes, messages, comments or views recorded.</p>` : `
+        <p class="kicker">Days off Instagram</p>${big(0)}<p class="sub">Not a single one.</p>
+        <p class="line">Every one of the <b>${fmt(total)}</b> days has activity in your export.</p>
+        ${mini}<p class="fine">Each square is a day.</p>` });
+    }
+
     if (t.posts + t.stories + t.reels > 0) {
       out.push({ bg: 'g2', html: `
         <p class="kicker">You, the creator</p>
@@ -373,6 +387,7 @@
     drawMonthly();
 
     renderReels();
+    renderCalendar();
 
     Charts.heatmap($('#chart-heat'), s.heat, s.weekdayNames);
     Charts.table($('#table-heat'), ['Day', ...Array.from({ length: 24 }, (_, h) => String(h))], s.heat.map((r, d) => [s.weekdayNames[d].slice(0, 3), ...r]));
@@ -417,6 +432,23 @@
       ['Reels saved', rw.saved], ['Reels commented on', rw.commented], ['Reels you sent in DMs', rw.sentDM], ['Reels sent to you', rw.receivedDM],
     ]);
     Charts.bars($('#chart-reels'), rw.monthly, { unit: 'hours (est.)', height: 200 });
+  }
+
+  function renderCalendar() {
+    const s = STATS, cal = s.calendar, off = s.inactiveDays;
+    Charts.calendar($('#chart-calendar'), cal);
+    $('#chart-calendar').classList.toggle('highlight-off', $('#cal-highlight').checked);
+    if (!cal.length) { $('#cal-note').textContent = ''; $('#cal-off-details').hidden = true; return; }
+    const short = (k) => new Date(k + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    const lb = s.longestBreak;
+    $('#cal-note').innerHTML = `Seen on <b>${fmt(cal.length - off.length)}</b> of ${fmt(cal.length)} days (${short(cal[0].day)} – ${short(cal[cal.length - 1].day)}) · ` +
+      (off.length ? `<b>${fmt(off.length)}</b> day${off.length === 1 ? '' : 's'} with no recorded activity` +
+        (lb ? ` · longest break: <b>${fmt(lb.length)}</b> day${lb.length === 1 ? '' : 's'}${lb.length > 1 ? ` (${short(lb.start)} – ${short(lb.end)})` : ` (${short(lb.start)})`}` : '')
+        : '<b>not a single day off</b>') +
+      ` · longest streak: <b>${fmt(s.longestStreak)}</b> days`;
+    $('#cal-off-details').hidden = !off.length;
+    $('#cal-off-summary').textContent = `Show the ${fmt(off.length)} day${off.length === 1 ? '' : 's'} with no recorded activity`;
+    $('#cal-off-list').innerHTML = off.map((k) => `<span>${esc(new Date(k + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))}</span>`).join('');
   }
 
   function setReelOpts(patch) {
@@ -479,6 +511,7 @@
     ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', async (e) => load(await filesFromDrop(e.dataTransfer)));
 
+    $('#cal-highlight').onchange = (e) => $('#chart-calendar').classList.toggle('highlight-off', e.target.checked);
     $('#reel-seconds').onchange = (e) => setReelOpts({ reelSeconds: Math.min(180, Math.max(5, Number(e.target.value) || 30)) });
     $('#reel-ratio').onchange = (e) => setReelOpts({ likeRatio: Math.min(200, Math.max(1, Number(e.target.value) || 2)) });
     $('#reel-calibrate').onclick = () => STATS.reelWatch.calibration && setReelOpts({ likeRatio: STATS.reelWatch.calibration.ratio });

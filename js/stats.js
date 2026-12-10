@@ -123,6 +123,47 @@
       days.set(k, (days.get(k) || 0) + 1);
     }
 
+    // ----- daily calendar: was there any sign of you on Instagram that day? -----
+    // Actions count, plus passive signals (posts/videos/ads viewed, logins) that only mark presence.
+    const presence = new Map(days);
+    const passive = new Map();
+    for (const r of [...f(data.viewedPosts), ...f(data.viewedVideos), ...f(data.adsViewed), ...f(data.logins)]) {
+      const k = dayKey(r.ts);
+      passive.set(k, (passive.get(k) || 0) + 1);
+      if (!presence.has(k)) presence.set(k, 0);
+    }
+    // Period to judge: not before your first trace in the export, not after the export was made.
+    let firstTs = Infinity, lastTs = -Infinity;
+    const scan = (rows) => { for (const r of rows) { if (r.ts < firstTs) firstTs = r.ts; if (r.ts > lastTs) lastTs = r.ts; } };
+    // (follow dates are left out: they go back years further than the activity data does)
+    ['likes', 'comments', 'storyLikes', 'commentLikes', 'saved', 'posts', 'stories', 'reels', 'searches',
+      'viewedPosts', 'viewedVideos', 'adsViewed', 'logins'].forEach((k) => scan(data[k]));
+    for (const t of data.threads) scan(t.messages.filter((m) => m.sender === me));
+    const calendar = [];
+    let inactive = [], longestBreak = null;
+    if (isFinite(firstTs)) {
+      const startDay = new Date(firstTs * 1000), endDay = new Date(lastTs * 1000);
+      startDay.setHours(12, 0, 0, 0); endDay.setHours(12, 0, 0, 0);
+      let from = startDay, to = endDay;
+      if (year !== 'all') {
+        const y0 = new Date(year, 0, 1, 12), y1 = new Date(year, 11, 31, 12);
+        from = y0 > startDay ? y0 : startDay;
+        to = y1 < endDay ? y1 : endDay;
+      }
+      let run = [];
+      for (const d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+        const k = dayKey(d.getTime() / 1000);
+        const count = days.get(k) || 0;
+        const seen = presence.has(k);
+        calendar.push({ day: k, count, passive: passive.get(k) || 0, seen });
+        if (!seen) {
+          inactive.push(k);
+          run.push(k);
+          if (!longestBreak || run.length > longestBreak.length) longestBreak = { start: run[0], end: k, length: run.length };
+        } else run = [];
+      }
+    }
+
     // monthly series per kind
     let monthKeys;
     if (year === 'all') {
@@ -155,7 +196,7 @@
     }
 
     // streak
-    const sortedDays = [...days.keys()].sort();
+    const sortedDays = [...presence.keys()].sort();
     let longest = 0, cur = 0, prev = null, streakEnd = null;
     for (const k of sortedDays) {
       const t = Date.parse(k + 'T12:00:00') / 1000;
@@ -263,7 +304,7 @@
         sharesSent, mediaSent, actions: actions.length,
         newFollowers: newFollowers.length, newFollowing: newFollowing.length,
         followers: followerSet.size, following: followingSet.size, mutuals,
-        activeDays: days.size,
+        activeDays: presence.size,
       },
       topLiked: topN(likedBy, 10),
       topCommented: topN(commentedOn, 10),
@@ -278,6 +319,7 @@
       peakHour, peakWeekday: WEEKDAYS[peakWeekday], persona,
       nightShare: night,
       busiest, longestStreak: longest, streakEnd,
+      calendar, inactiveDays: inactive, longestBreak,
       monthlySeries, followerGrowth,
       longestComment, firstAction, reelWatch,
       topics: [...new Set(data.topics.length ? data.topics : data.interests)].slice(0, 12),

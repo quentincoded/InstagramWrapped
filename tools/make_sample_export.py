@@ -30,7 +30,18 @@ def moji(s):
     return s.encode("utf-8").decode("latin-1")
 
 
+# A phone-free holiday in the sample data (tests the "days off" detection)
+VACATION = (datetime(2026, 8, 3), datetime(2026, 8, 13))
+
+
 def ts_between(y0, y1):
+    while True:
+        t = _ts_between(y0, y1)
+        if not (VACATION[0].timestamp() <= t < VACATION[1].timestamp()):
+            return t
+
+
+def _ts_between(y0, y1):
     a = datetime(y0, 1, 1).timestamp()
     b = min(datetime(y1, 12, 31).timestamp(), time.time())
     t = random.uniform(a, b)

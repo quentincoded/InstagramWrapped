@@ -117,6 +117,21 @@
         <div id="table-heat" class="table-box" hidden></div>
       </article>
 
+      <article class="card wide">
+        <header><h3>Daily activity</h3>
+          <div class="controls"><label class="inline"><input id="cal-highlight" type="checkbox"> Highlight days with no activity</label></div>
+        </header>
+        <p id="cal-note" class="note"></p>
+        <div id="chart-calendar" class="chart-box cal-box"></div>
+        <div class="cal-legend">
+          <span>Less</span><i style="background:var(--cell-empty)"></i><i style="background:#1757ac"></i><i style="background:#2370cd"></i><i style="background:#519ced"></i><i style="background:#9dc8f7"></i><span>More</span>
+          <span class="sep"></span><i style="background:var(--cal-passive)"></i><span>only viewed / logged in</span>
+          <span class="sep"></span><i class="out"></i><span>not covered by export</span>
+        </div>
+        <details id="cal-off-details"><summary id="cal-off-summary"></summary><div id="cal-off-list" class="off-list"></div></details>
+        <p class="note fine-print">The export only records things you did (likes, messages, comments, saves, posts, searches) and, for a recent window, posts and videos you viewed. A day with no recorded activity means no trace in the export. You might still have scrolled without interacting.</p>
+      </article>
+
       <article class="card">
         <header><h3>Top accounts</h3>
           <div class="controls"><select id="accounts-source" aria-label="Ranking"></select></div>

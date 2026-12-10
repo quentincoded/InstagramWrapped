@@ -21,7 +21,7 @@ Double-click `index.html` (Chrome, Edge, Firefox or Safari). Then drop the ZIP f
 No install and no server needed.
 
 - **Wrapped**: story slides (tap or use the arrow keys). On the last slide, **Download image** saves the summary card as a 1080×1920 PNG (story format). The dashboard has the same button.
-- **Dashboard**: monthly activity, a weekday × hour heatmap, top accounts, top chats and follower growth
+- **Dashboard**: monthly activity, a GitHub-style daily grid (days with no recorded activity and your longest break), a weekday × hour heatmap, top accounts, top chats and follower growth
 - **Time on reels (estimate)**: the export has no watch time, so the number is estimated. Reels you liked, saved, commented on or shared in DMs give a minimum. Your liked reels × "you like 1 in N reels you watch" (default: 1 in 2) × the average reel length give the estimate. You can change both assumptions, and if your export contains `videos_watched.json`, you can calibrate N from your own data.
 - **Data check**: which export files were recognized and how many records each has. Look here first if something seems missing.
 

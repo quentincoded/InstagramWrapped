@@ -1,0 +1,36 @@
+# ---- Personal data: never commit your Instagram export ----
+# Export ZIPs (e.g. instagram-<username>-2026-12-10-xxxx.zip) and any other archives
+*.zip
+# Unzipped export folders
+instagram-*/
+# Loose JSON from an export dropped into the project
+your_instagram_activity/
+connections/
+personal_information/
+logged_information/
+ads_information/
+# A place to keep exports next to the code
+data/
+exports/
+
+# Downloaded summary cards (instagram-wrapped-2026.png etc.)
+instagram-wrapped-*.png
+
+# Generated sample exports (recreate with tools/make_sample_export.py)
+sample*.zip
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---- Python ----
+__pycache__/
+*.pyc
+
+# ---- Claude Code local settings ----
+.claude/settings.local.json
